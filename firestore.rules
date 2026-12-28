@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /planners/{owner} {
+      function own() {
+        return request.auth != null && request.auth.uid == owner;
+      }
+      allow get, delete: if own();
+      allow list: if false;
+      allow create, update: if own()
+        && request.resource.data.keys().hasOnly(['state'])
+        && request.resource.data.state is map
+        && request.resource.data.state.keys().size() <= 15000;
+    }
+  }
+}
