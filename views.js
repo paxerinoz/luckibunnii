@@ -108,33 +108,59 @@ function shopping(){
  ${done===rows.length&&onlyNeeded?`<div class="empty"><img src="./assets/cherries.svg" alt=""><h2>Vse je v košarici!</h2><p>Izklopi »Skrij kupljeno« za celoten seznam.</p></div>`:''}</div>
  <p class="footnote">Količine sledijo jedilniku. Če jih z menjavo povečaš, se izdelek spet prikaže med potrebnimi. Gramature veljajo za užitni del živil. Pri sadju z olupki kupi malo več. Jagodičevje, grah in špinačo lahko kupiš zamrznjene.</p>`;
 }
-function gymPhoto(k,slot,style=''){
- const e=EX[k],file=`${e.source}/${e.order[slot]}.jpg`;
- return `<span class="gym-pic ${style}"><img loading="lazy" alt="${e.title} · ${slot===0?'začetek':'izvedba'}" referrerpolicy="no-referrer" src="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${file}" data-backup="https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/${file}"></span>`;
+function gymPhoto(k,slot,style='',follow=false){
+ const e=EX[k],src=follow?e.follow[0]:e.source;
+ const label=follow?e.follow[1]:e.title+' · '+(slot?'izvedba':'začetek');
+ if(src.startsWith('@'))return `<span class="gym-pic ${style}">${movementDiagram(src.slice(1),slot,label)}</span>`;
+ const file=`${src}/${follow?slot:e.order[slot]}.jpg`;
+ return `<span class="gym-pic ${style}"><img loading="lazy" alt="${esc(label)}" referrerpolicy="no-referrer" src="https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${file}" data-backup="https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises/${file}"></span>`;
 }
-const repsLabel=k=>EX[k].sets===1?EX[k].reps:`${EX[k].sets} × ${EX[k].reps}`;
+function repsLabel(k){
+ const n=setCount(selected,k),r=EX[k].reps;
+ return n===1?r:`${n} × ${r.includes('+')?'('+r+')':r}`;
+}
 function moveButton(k,warm=false){
- const e=EX[k],done=isDone(selected,k);
+ const e=EX[k],done=isDone(selected,k),reps=setCount(selected,k);
+ const partial=Array.from({length:reps},(_,i)=>(fromSet(selected,k)>>i)&1).reduce((a,b)=>a+b,0);
  return `<div class="move-row"><button data-action="exercise" data-id="${k}">${gymPhoto(k,1)}
- <span><strong>${e.title}</strong><small>${repsLabel(k)}${e.rest?' · '+e.rest+' s počitka':''}</small></span></button>
- ${warm?control('exercise','right','Oglej si ogrevanje','data-id="walk"'):`<label class="hit"><input type="checkbox" aria-label="${e.title} opravljeno" data-move="${k}" ${done?'checked':''}></label>`}</div>`;
+ <span><strong>${e.title}</strong><small>${repsLabel(k)}${e.rest?' · '+e.rest+' s počitka':''}</small>${partial&&!done?`<small class="set-progress">Serije · ${partial} / ${reps}</small>`:''}</span></button>
+ ${warm?control('exercise','right','Oglej si ogrevanje','data-id="'+k+'"'):`<label class="hit"><input type="checkbox" aria-label="${e.title} opravljeno" data-move="${k}" ${done?'checked':''}></label>`}</div>`;
+}
+function trainingList(w,day){
+ const rows=arr=>arr.map(k=>moveButton(k)).join('');
+ const group=(title,keys)=>`<div class="section-title"><span>${title}</span><strong>${keys.filter(k=>isDone(selected,k)).length} / ${keys.length}</strong></div>${rows(keys)}`;
+ const warm=`<div class="section-title">Ogrevanje</div>${moveButton(w.warm,true)}`;
+ const end=`<p class="hint">Odpri vajo za prikaz izvedbe in beleženje serij. S kljukico na seznamu označiš celo vajo.</p>`;
+ if(day!=='coreA'&&day!=='coreB')return warm+group('Vaje',w.moves)+end;
+ const starter=day==='coreA'?`<div class="rounds"><strong>Serije na vajo</strong><div class="segmented" role="group" aria-label="Serije na vajo">${[2,3].map(n=>`<button data-action="rounds" data-n="${n}" aria-pressed="${coreRounds(selected)===n}">${n} ${n===2?'seriji':'serije'}</button>`).join('')}</div></div>`:'';
+ let body;
+ if(day==='coreA')body=group('Trebuh · A',A_CORE);
+ else{
+  const c=PLANKS.filter(k=>isDone(selected,k)).length;
+  body=`<div class="plank-card">
+   <div><div class="label">${icon('clock',16)} 5 min 30 s</div><h3>Devet plankov</h3></div>
+   <button class="small-btn" data-action="planks">${icon('play',17)}Časovnik</button>
+   <div class="ticks" aria-label="Končani intervali · ${c} od 9">${PLANKS.map(k=>`<i class="${isDone(selected,k)?'checked':''}" style="flex:${EX[k].seconds}"></i>`).join('')}</div>
+  </div>`+group('Planki',PLANKS)+group('Na podlogi',B_FLOOR);
+ }
+ return starter+warm+body+group('Kardio',['cycle'])+end;
 }
 function gym(){
- const w=workout(selected),n=w.moves.filter(k=>isDone(selected,k)).length,done=isWorkoutDone(selected);
+ const w=workout(selected),day=kind(selected),done=isWorkoutDone(selected);
+ const selectCore=dow(selected)===1?`<div class="core-chooser" role="group" aria-label="Različica treninga za trebuh">
+ ${[['coreA','Trebuh A','Knjige in dvigi'],['coreB','Trebuh B','Planki in pulzi']].map(([key,title,desc])=>`<button data-action="core" data-v="${key}" aria-pressed="${day===key}"><strong>${title} ${day===key?icon('check',15):''}</strong><span>${desc}</span></button>`).join('')}</div>`:'';
  return heading('Moja vadba')+`<div class="gym-layout">
  <div class="box routine"><div class="routine-info"><div class="label">${niceDay(selected)}</div><h2>${w.title}</h2>
  <span class="meta">${icon('clock',17)}${sessionLength(w)}</span><img src="./assets/fitness.svg" alt=""></div>
  <div class="pad">
+ ${selectCore}
  <p>${w.tip}</p>
- ${dow(selected)===5?`<button class="lite choice-rest" data-action="mini">${kind(selected)==='rest'?'Izberi lažjo vadbo':'Danes bom počivala'}</button>`:''}
- ${w.moves.length?`<div class="section-title">Ogrevanje</div>${moveButton('walk',true)}
- <div class="section-title"><span>Vaje</span><strong>${n} / ${w.moves.length}</strong></div>
- ${w.moves.map(k=>moveButton(k)).join('')}
- <p class="hint">Odpri vajo za fotografiji in počitek med serijami. S kljukico lahko označiš celo vajo.</p>`:
- `<button class="primary" data-action="finish">${icon('check',18)} ${done?'Opravljeno · razveljavi':kind(selected)==='rest'?'Označi dan počitka':'Označi opravljen trening'}</button>`}
+ ${dow(selected)===5?`<button class="lite choice-rest" data-action="mini">${day==='rest'?'Izberi lažjo vadbo':'Danes bom počivala'}</button>`:''}
+ ${w.moves.length?trainingList(w,day):`<button class="primary" data-action="finish">${icon('check',18)} ${done?'Opravljeno · razveljavi':day==='rest'?'Označi dan počitka':'Označi opravljen trening'}</button>`}
  </div></div>
  <aside class="box week-card"><h2>Tedenski razpored</h2>${abbr.map((a,i)=>{
  const d=add(monday(selected),i);return `<button class="weekline ${d===selected?'current':''}" data-action="select" data-date="${d}"><b>${a}</b><span>${workout(d).title}</span>${icon(isWorkoutDone(d)?'check':'right',17)}</button>`}).join('')}
+ ${dow(selected)!==1?`<button class="text-btn" data-action="select" data-date="${add(monday(selected),1)}">${icon('swap',17)} Izberi trebuh A ali B</button>`:''}
  <button class="text-btn" data-action="guide">${icon('info',17)} Kako prilagodim vadbo?</button></aside></div>`;
 }
 function render(){
@@ -175,29 +201,64 @@ function addPreview(p){
  return `<p>${niceDay(p.d)}</p><div class="replace-old">Namesto jedi <b>${MEALS[old].short}</b></div>
  <h3>Nov dnevni seštevek</h3>${stats(totals(ids))}`;
 }
+const warmUp=k=>k==='walk'||k==='warm10';
 function moveDetail(p){
- const k=p.k,e=EX[k],mask=fromSet(selected,k);
- return head(k==='walk'?'Ogrevanje':'Izvedba vaje')+`<div class="modal-body move-detail">
+ const k=p.k,e=EX[k],mask=fromSet(selected,k),n=setCount(selected,k);
+ const photoSources=[e.source,e.follow?.[0]].filter(v=>v&&!v.startsWith('@'));
+ const clock=e.seconds||e.rest;
+ const maxSets=upperMove(k)?`<div class="rounds"><strong>Število serij</strong><div class="segmented" role="group" aria-label="Število serij">${[3,4].map(t=>`<button data-action="set-volume" data-id="${k}" aria-pressed="${t===n}" data-n="${t}">${t}</button>`).join('')}</div></div>`:'';
+ const pic=(x,follow=false)=>`<button data-action="zoom" data-id="${k}" data-n="${x}" data-mode="${follow?'follow':'move'}" aria-label="Povečaj prikaz">${gymPhoto(k,x,'',follow)}${icon('zoom',22)}</button>`;
+ return head(warmUp(k)?'Ogrevanje':'Izvedba vaje')+`<div class="modal-body move-detail">
  <h2>${e.title}</h2><p class="meta">${e.target}</p>
- <div class="tags"><span>${repsLabel(k)}</span>${e.rest?`<span>Počitek ${e.rest} s</span>`:''}</div>
- ${[0,1].map((x)=>`<section class="motion"><h3>${x===0?'Začetni položaj':'Izvedba'}</h3>
- <button data-action="zoom" data-id="${k}" data-n="${x}" aria-label="Povečaj fotografijo">${gymPhoto(k,x)}${icon('zoom',22)}</button><p>${x?e.second:e.first}</p></section>`).join('')}
+ <div class="tags"><span>${repsLabel(k)}</span>${e.rest?`<span>Počitek ${e.rest} s</span>`:''}</div>${maxSets}
+ ${[0,1].map(x=>`<section class="motion"><h3>${x===0?'Začetni položaj':'Izvedba'}</h3>
+ ${pic(x)}<p>${x?e.second:e.first}</p></section>`).join('')}
+ ${e.follow?`<section class="motion"><h3>${e.follow[1]}</h3>${pic(1,true)}<p>${e.follow[2]}</p></section>`:''}
  <p class="tip">${e.warning}</p>
- <p class="hint">${safeLink('https://github.com/yuhonas/free-exercise-db/tree/main/exercises/'+e.source,'Fotografiji · Free Exercise DB')} · ${e.source.replaceAll('_',' ')}</p>
+ ${photoSources.map(src=>`<p class="hint">${safeLink('https://github.com/yuhonas/free-exercise-db/tree/main/exercises/'+src,'Free Exercise DB · '+src.replaceAll('_',' '))}</p>`).join('')}
  </div>
- ${k==='walk'?'':`<div class="modal-foot training-controls">${e.rest?`<div class="timer"><span id="seconds">${displayTime(e.rest)}</span><button class="lite" id="timer-btn" data-action="timer">Začni počitek</button>${control('reset-timer','undo','Ponastavi časovnik')}</div>`:''}
- <div class="sets">${Array.from({length:e.sets},(_,i)=>`<button data-action="set" aria-pressed="${!!(mask&(1<<i))}" data-id="${k}" data-n="${i}">${icon('check',16)}${e.sets>1?i+1+'. serija':'Opravljeno'}</button>`).join('')}</div></div>`}`;
+ ${warmUp(k)?'':`<div class="modal-foot training-controls">
+ ${e.hold?`<div class="clock-modes segmented" role="group" aria-label="Način časovnika">${[e.hold,e.rest].map((v,i)=>`<button data-action="timer-type" data-n="${v}" aria-pressed="${(p.seconds||e.rest)===v}">${i?'Počitek':'Zadržek'} · ${v} s</button>`).join('')}</div>`:''}
+ ${clock?`<div class="timer"><span id="seconds">${displayTime(clock)}</span><button class="lite" id="timer-btn" data-action="timer">Začni</button>${control('reset-timer','undo','Ponastavi časovnik')}</div>`:''}
+ <div class="sets">${Array.from({length:n},(_,i)=>`<button data-action="set" aria-label="${n>1?(i+1)+'. serija':'Opravljeno'}" aria-pressed="${!!(mask&(1<<i))}" data-id="${k}" data-n="${i}">${icon('check',16)}${n>1?i+1+'. serija':'Opravljeno'}</button>`).join('')}</div></div>`}`;
+}
+function plankView(p){
+ if(p.index>=PLANKS.length){
+  const n=PLANKS.filter(k=>isDone(p.date,k)).length;
+  return head('Planki')+`<div class="modal-body sequence finish-seq"><img src="./assets/cherries.svg" alt=""><h2>${n===9?'Planki so za tabo!':n+' od 9 intervalov'}</h2>
+  <p>${n===9?'Sledijo pulzi, dead bug, dotiki prstov in izmenični zamahi.':'Preskočeni intervali so ostali brez kljukice. Lahko jih opraviš pozneje.'}</p>
+  <button class="primary" data-action="floor">Nadaljuj na podlogi</button>
+  <button class="text-btn" data-action="step-jump" data-n="0">Ponovi od začetka</button></div>`;
+ }
+ const k=PLANKS[p.index],e=EX[k],after=EX[PLANKS[p.index+1]];
+ return head('Trebuh B · planki')+`<div class="modal-body sequence">
+ <div class="ticks" aria-hidden="true">${PLANKS.map((id,j)=>`<i class="${j===p.index?'now':isDone(p.date,id)?'checked':''}" style="flex:${EX[id].seconds}"></i>`).join('')}</div>
+ <div class="label">Interval ${p.index+1} / 9</div>
+ <h2 aria-live="polite">${e.title}</h2>
+ ${gymPhoto(k,1)}
+ <div class="big-clock" id="plank-clock" role="timer">${displayTime(e.seconds)}</div>
+ <p class="then">Sledi <b>${after?after.title+' · '+after.seconds+' s':'vadba na podlogi'}</b></p>
+ <p>${e.second}</p>
+ <button class="cue" data-action="sound" aria-pressed="${!!p.audible}" ${p.noAudio?'disabled':''}>${p.noAudio?'Zvok ni na voljo':p.audible?'Zvok ob menjavi vklopljen':'Vklopi zvok ob menjavi'}</button>
+ <p class="hint">Vaje se menjajo samodejno. Za odmor tapni Premor. Preskočeni intervali ostanejo brez kljukice.</p>
+ </div><div class="modal-foot seq-nav">
+ ${control('step-jump','left','Nazaj za en interval',`data-n="${p.index-1}" ${p.index?'':'disabled'}`)}
+ <button class="primary" data-action="plank-toggle" id="plank-control">${p.end?'Premor':p.left===e.seconds*1000?'Začni':'Nadaljuj'}</button>
+ ${control('step-jump','right','Preskoči interval',`data-n="${p.index+1}"`)}
+ ${control('step-jump','undo','Ponastavi interval',`data-n="${p.index}"`)}
+ </div>`;
 }
 function guide(){
  return head('Kako prilagodim vadbo?')+`<div class="modal-body prose">
- <h3>Moč nog in zadnjice</h3><p>V ponedeljek sta v ospredju dvig bokov in potisk z nogami, v četrtek pa upogib v kolkih in delo z vsako nogo posebej. Vmes si vzemi čas za regeneracijo. Sobota je privzeto prosta.</p>
- <p>Za roke in zgornji del imaš ob sredah in nedeljah že intenzivna treninga. Petek je zato krajši in lažji, brez dodatnega dela za biceps in triceps.</p>
- <h3>Kako težko?</h3><p>Po 5–10 minutah hoje pred prvo težjo vajo preizkusi gib z lahkim bremenom. Če šele začenjaš, prvi teden naredi eno ali dve seriji na vajo. Pri večini serij naj ti ostaneta dve ali tri ponovitve v rezervi.</p>
+ <h3>Noge in zadnjica</h3><p>V ponedeljek po desetih minutah kardia sledijo tri vaje na Smithovi napravi, izteg trupa in odmik kolkov. Četrtek je namenjen zadnji strani stegen, potisku z nogami in mečem. Sobota je privzeto prosta. Če te noge še bolijo, preskoči dodatno vadbo.</p>
+ <h3>Trebuh A ali B</h3><p>Ob torkih se tedensko izmenjujeta A in B. Izbiro lahko spremeniš za en datum. Pri A izberi dve ali tri serije. Dvojici vaj izvedi povezano. Pri B uporabi časovnik za devet zaporednih intervalov, nato naredi še štiri vaje na podlogi. Pri obeh različicah zaključi z 20–30 minutami kolesa.</p>
+ <h3>Roke in zgornji del</h3><p>Med sredinim in nedeljskim treningom imaš v petek tri serije na vajo. V podrobnostih vsake vaje lahko izbereš četrto. Dodaj jo le tam, kjer po treh še vedno ohranjaš dobro izvedbo. Če ramena ali komolci niso spočiti, skrajšaj trening ali počivaj.</p>
+ <h3>Kako težko?</h3><p>Po ogrevanju preizkusi prvi težji gib z lažjim bremenom. Izberi težo, s katero bi ob koncu serije zmogla še približno dve pravilni ponovitvi. Pri povezanih serijah uporabi toliko manjšo težo, da nadzoruješ tudi zadnji del.</p>
  <p>Ko s pravilno tehniko zmoreš zgornje število ponovitev v vseh serijah dvakrat zapored, naslednjič dodaj najmanjši razpoložljiv korak teže. Med serijami počivaj dlje, če to potrebuješ.</p>
  <p>Ob ostri bolečini, omotici ali izgubi nadzora prekini. Pri neznanih vajah naj ti trener v živo preveri položaj in nastavitev naprave. Ob poškodbi vadbo uskladi s fizioterapevtom.</p>
  <p class="tip">Jedilnik je ocena. Pri več intenzivnih treningih je lahko 1600 kcal premalo. Ob vztrajni utrujenosti, slabši regeneraciji ali spremembah cikla se posvetuj z zdravnikom ali športnim dietetikom.</p>
  <h3>Viri za vadbo</h3>
- <div class="sources">${safeLink('https://acsm.org/resistance-training-guidelines-update-2026/','ACSM · vadba za moč, 2026')}${safeLink('https://pubmed.ncbi.nlm.nih.gov/40276368/','Pregled raziskav o vadbi zadnjice, 2025')}${safeLink('https://www.cdc.gov/physical-activity-basics/measuring/index.html','CDC · intenzivnost vadbe')}${safeLink('https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842','Mayo Clinic · varna izvedba')}${safeLink('https://bjsm.bmj.com/content/57/17/1073','MOK · energijska razpoložljivost')}${safeLink('https://github.com/yuhonas/free-exercise-db','Free Exercise DB · viri fotografij')}</div></div>`;
+ <div class="sources">${safeLink('https://acsm.org/resistance-training-guidelines-update-2026/','ACSM · vadba za moč, 2026')}${safeLink('https://pubmed.ncbi.nlm.nih.gov/40276368/','Pregled raziskav o vadbi zadnjice, 2025')}${safeLink('https://www.cdc.gov/physical-activity-basics/measuring/index.html','CDC · intenzivnost vadbe')}${safeLink('https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842','Mayo Clinic · varna izvedba')}${safeLink('https://bjsm.bmj.com/content/57/17/1073','MOK · energijska razpoložljivost')}${safeLink('https://www.acefitness.org/resources/everyone/exercise-library/366/bulgarian-split-squat/','ACE · bolgarski počep')}${safeLink('https://www.acefitness.org/resources/everyone/blog/6327/plank-variations-5-plank-variations-to-strengthen-your-core/','ACE · izvedbe planka')}${safeLink('https://repfitness.com/blogs/guides/smith-machine-hip-thrust','Dvig bokov na Smithu')}${safeLink('https://github.com/yuhonas/free-exercise-db','Free Exercise DB · viri fotografij')}</div></div>`;
 }
 function nutritionGuide(){
  return head('Dnevni seštevek')+`<div class="modal-body prose"><h3>${niceDay(selected)}</h3>${stats(totals(menu(selected)))}
@@ -217,10 +278,10 @@ function accountPanel(p){
  <hr><h3>${account?'Moj račun':'Shranjevanje'}</h3>
  <p id="sync-state">${syncStatus()}</p>
  ${account?`<p>${esc(account.email)}</p>${Object.keys(guest).some(k=>guest[k]!=null)?'<button class="text-btn" data-action="import-guest">Prenesi lokalne vnose v račun</button>':''}
- <button class="lite" data-action="logout">Odjava</button>`:configured?`<p class="hint">Uporabi isti račun na telefonu in računalniku. Lokalni vnosi so ločeni, po prijavi jih lahko preneseš v račun.</p>
+ <button class="lite" data-action="logout">Odjava</button>`:configured?`<p class="hint">Uporabi isti račun Češnjice na telefonu in računalniku. Lokalni vnosi so ločeni, po prijavi jih lahko preneseš v račun.</p>
  <div class="segmented">${[['login','Prijava'],['register','Nov račun'],['reset','Novo geslo']].map(([key,t])=>`<button data-action="auth-mode" data-mode="${key}" aria-pressed="${mode===key}">${t}</button>`).join('')}</div>
  <form id="auth" data-mode="${mode}"><label>E-naslov<input type="email" name="email" required autocomplete="email"></label>
- ${mode==='reset'?'':`<label>Geslo<input type="password" name="password" required ${mode==='register'?'minlength="8"':''} autocomplete="${mode==='register'?'new-password':'current-password'}"></label>`}
+ ${mode==='reset'?'':`<label>Geslo${mode==='register'?' · vsaj 8 znakov':''}<input type="password"  name="password" required ${mode==='register'?'minlength="8"':''} autocomplete="${mode==='register'?'new-password':'current-password'}"></label>`}
  <p id="auth-status" role="status"></p><button class="primary" type="submit">${mode==='login'?'Prijavi se':mode==='register'?'Ustvari račun':'Pošlji povezavo'}</button></form>`:`<p>Vnosi se shranjujejo v tem brskalniku. Prijava in povezava med napravami bosta na voljo po nastavitvi Firebase.</p>`}
  <hr><button class="text-btn" data-action="install">${icon('phone',18)} Namestitev na telefon</button></div>`;
 }
@@ -242,7 +303,11 @@ function panelContent(p){
  <label>Obrok<select name="slot">${types.map((s,i)=>`<option value="${i}" ${p.i===i?'selected':''}>${s}</option>`).join('')}</select></label></div>
  <div id="plan-preview">${addPreview(p)}</div></div><div class="modal-foot"><button class="primary" type="submit">Potrdi zamenjavo</button></div></form>`;
  case 'exercise':return moveDetail(p);
- case 'zoom':return head(EX[p.k].title)+`<div class="full-photo">${gymPhoto(p.k,p.n)}<p>${p.n?EX[p.k].second:EX[p.k].first}</p></div>`;
+ case 'planks':return plankView(p);
+ case 'zoom':{
+  const e=EX[p.k],follow=p.mode==='follow';
+  return head(follow?e.follow[1]:e.title)+`<div class="full-photo">${gymPhoto(p.k,p.n,'',follow)}<p>${follow?e.follow[2]:p.n?e.second:e.first}</p></div>`;
+ }
  case 'guide':return guide();
  case 'nutrition':return nutritionGuide();
  case 'install':return installPanel();

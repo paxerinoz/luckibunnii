@@ -17,8 +17,15 @@ Prvič jo zaženi s povezavo v internet. Slike vaj se shranjujejo ob ogledu. Dok
 - V zbirki poišči jed po imenu ali sestavini. Iz recepta lahko izbereš poljuben datum in obrok. Število porcij v receptu pomaga pri kuhanju za več ljudi ali dni. Na jedilnik se vedno vpiše ena porcija.
 - Nakupi obsegajo teden izbranega datuma ali tisti in naslednji teden. Kljukice so ločene po tednih. Dodatke shraniš v prvi prikazani teden.
 - V profilu nastavi ime in izberi, kateri od dveh jedilnikov naj se uporabi ta teden. Prvi cikel se začne v ponedeljek, 28. decembra 2026. Aplikacija upošteva lokalni datum telefona.
-- Pri vadbi odpri vajo za fotografiji in počitek med serijami. Sreda in nedelja sta rezervirani za trening. Sobota je privzeto prosta.
+- Pri vadbi odpri vajo za prikaz izvedbe, beleženje serij in počitka. Sreda in nedelja sta rezervirani za trening. Sobota je privzeto prosta.
 - Količine in hranilne vrednosti so okvirne ocene na porcijo. Slike jedi so ustvarjene za ponazoritev. Pripravo in tehtanje prilagodi receptu ter navodilom na ovojnini.
+
+## Vadba
+
+- [Ponedeljek · noge A](https://paxerinoz.github.io/luckibunnii/#noge) vključuje 10 minut kardia, dvige bokov 8–8–8, bolgarski počep in počep na Smithu, iztege trupa ter odmik kolkov. Pri dvigu bokov se po osmih polnih dvigih in osmih pulzih zadrži položaj še osem sekund.
+- [Torek · trebuh](https://paxerinoz.github.io/luckibunnii/#trebuh) izmenjuje A in B po tednih. Izbira velja samo za tisti datum. Pri A izberi dve ali tri serije. Pri B tapni **Časovnik** in nato **Začni**. Devet intervalov traja 5 minut in 30 sekund. Zvok ob menjavi lahko vključiš v časovniku. Kljukice se dodajo po koncu intervala. Po preskoku lahko manjkajočega opraviš pozneje. Izhod prekine merjenje, ob ponovnem odprtju se ponudi prvi nedokončani interval.
+- [Četrtek · noge B](https://paxerinoz.github.io/luckibunnii/#nogeB) poudari zadnji del stegen. Pri [petkovi vadbi za roke](https://paxerinoz.github.io/luckibunnii/#roke) v vsaki vaji nastavi tri ali štiri serije. Kljukice ostanejo vezane na izbrani dan in vajo.
+- Povezave odprejo trenutni teden. Fotografije so iz Free Exercise DB. Nekatere vaje so prikazane z lokalnimi shemami začetnega in končnega položaja.
 
 ## Prijava in prenos vnosov
 

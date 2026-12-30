@@ -84,12 +84,24 @@ function shopRows(d,n){
  return list;
 }
 const qtyText=(k,v)=>k==='egg'?`${rounded(v/50)} kos`:`${rounded(v)} g`;
-const kind=d=>SPLIT[dow(d)]==='rest'&&state['mini_'+d]?'mini':SPLIT[dow(d)];
+function kind(d){
+ const base=SPLIT[dow(d)];
+ if(base==='core'){
+  const opt=state['abs_'+d];
+  if(opt==='coreA'||opt==='coreB')return opt;
+  return ((midnight(monday(d))-midnight('2026-12-28'))/604800000)%2===0?'coreA':'coreB';
+ }
+ return base==='rest'&&state['mini_'+d]?'mini':base;
+}
 const workout=d=>SESSIONS[kind(d)];
 const fromSet=(d,k)=>Number(state['set_'+d+'_'+k]||0);
-function isDone(d,k){const mask=fromSet(d,k);return mask===(1<<EX[k].sets)-1}
+const coreRounds=d=>state['rounds_'+d]===2?2:3;
+const upperMove=k=>SESSIONS.upper.moves.includes(k);
+const setCount=(d,k)=>A_CORE.includes(k)?coreRounds(d):upperMove(k)&&state['four_'+d+'_'+k]?4:EX[k].sets;
+const setMask=(d,k)=>(1<<setCount(d,k))-1;
+function isDone(d,k){const required=setMask(d,k);return (fromSet(d,k)&required)===required}
 function isWorkoutDone(d){const w=workout(d);return w.moves.length?w.moves.every(k=>isDone(d,k)):!!state['finish_'+d+'_'+kind(d)]}
-const sessionLength=s=>s.moves.length?`${s.time} · ${s.moves.length} ${['','vaja','vaji','vaje','vaje'][s.moves.length]}`:s.time;
+const sessionLength=s=>s.moves.length?`${s.time} · ${s.moves.length} ${['','vaja','vaji','vaje','vaje'][s.moves.length]||'vaj'}`:s.time;
 const safeLink=(url,title)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`;
 let today=todayLocal(),selected=today,tab=0,shoppingDays=7,onlyNeeded=false,cat='Vse',query='',panels=[],noticeTimeout,undoAction,installEvent,restTimer=null;
 const panel=()=>panels.at(-1),main=$('#main'),dialog=$('#modal');

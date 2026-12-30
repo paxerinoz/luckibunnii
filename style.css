@@ -445,3 +445,67 @@ input[type=checkbox]:checked{border-color:var(--accent);background:var(--accent)
  .fields{grid-template-columns:1fr}
  .date-nav .ic{width:26px}
 }
+
+/* Izbira različice, serije in vodeni planki */
+.core-chooser{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.core-chooser button{padding:13px 15px;border-radius:17px;border:1px solid var(--stroke);color:var(--ink);background:#fffaf8}
+.core-chooser button[aria-pressed=true]{border-color:#ad86bf;box-shadow:inset 0 0 0 .5px #ad86bf;color:#55396e;background:#f5eefb}
+.core-chooser button strong{display:flex;align-items:center;justify-content:space-between;font-size:1.04rem;gap:4px}
+.core-chooser button span{display:block;font-size:.86rem;margin-top:3px}
+.rounds,.plank-card,.seq-nav,.sequence{display:flex;align-items:center}
+.rounds{justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:.94rem;margin-bottom:14px}
+.rounds .segmented button,.clock-modes.segmented button{padding:9px 14px;min-width:50px}
+.clock-modes{width:100%;margin:auto}
+.clock-modes button{flex:1}
+.move-row .set-progress{font-weight:bold;color:#8e3052;margin-top:2px}
+.gym-pic .pose{display:block;width:100%;height:auto;max-height:70dvh}
+.move-row .pose{height:100%;object-fit:contain}
+.motion .gym-pic:has(.pose){aspect-ratio:auto}
+.motion .gym-pic:has(.pose)+.icon{color:var(--berry);filter:none}
+.move-detail .tags span{max-width:100%;white-space:normal}
+.plank-card{margin-top:20px;justify-content:space-between;flex-wrap:wrap;background:#f5effa;padding:17px;border-radius:18px;gap:13px}
+.plank-card h3{margin:2px 0 0;color:#422e55;font:700 1.33rem/1.12 var(--display)}
+.plank-card .label,.sequence .label{font-size:.82rem;color:#704d84}
+.plank-card .small-btn{margin:0;background:#643c80;color:white;min-height:44px;padding-inline:16px;gap:5px}
+.ticks{width:100%;display:flex;gap:4px}
+.ticks i{display:block;height:7px;border-radius:8px;background:#dfcfe9}
+.ticks .checked{background:#659979}
+.ticks .now{background:var(--accent)}
+.sequence{text-align:center;flex-direction:column;gap:11px}
+.sequence .gym-pic{width:min(100%,345px)}
+.sequence .gym-pic .pose{height:clamp(115px,21dvh,195px)}
+.sequence .ticks{margin-bottom:5px}
+.sequence h2{color:#422e55;font-size:1.55rem}
+.sequence .then{background:#f5effa;color:#55396e;font-size:.94rem;padding:9px 12px;border-radius:14px;width:100%}
+.sequence .then b{margin-left:4px}
+.sequence p{font-size:.97rem}
+.sequence .hint{font-size:.83rem;margin:0}
+.sequence .big-clock{font:700 clamp(3rem,10dvh,5rem)/1 DM,sans-serif;letter-spacing:-.06em;font-variant-numeric:tabular-nums;color:var(--berry)}
+.seq-nav{gap:7px}
+.seq-nav .ic{flex:0 0 42px;min-height:44px}
+.finish-seq{padding-block:32px;gap:18px}.finish-seq img{width:74px}
+.training-controls{display:grid;grid-template-columns:minmax(0,1fr)}
+.training-controls .sets{gap:5px}
+.training-controls .sets button{position:relative;font-size:.86rem;gap:2px;min-height:46px;padding:8px 4px;line-height:1.24}
+.training-controls .sets button[aria-pressed=false] svg{display:none}
+.week-card>.text-btn{display:flex;text-align:left;justify-content:flex-start}
+@media(max-width:465px){
+ .training-controls .sets:has(button:nth-child(4)) button{white-space:normal;flex-wrap:wrap;gap:1px;font-size:.8rem}
+ .training-controls .sets:has(button:nth-child(4)) svg{display:none}
+ .training-controls .sets:has(button:nth-child(4)) button[aria-pressed=true]::before{content:'✓';font-weight:bold}
+ .core-chooser button{padding:11px 12px}
+ .core-chooser button span{font-size:.82rem}
+ .plank-card{padding:14px;gap:10px}
+ .plank-card .small-btn{padding-inline:13px;font-size:.9rem}
+ .rounds .segmented button,.clock-modes.segmented button{padding:8px 12px;min-height:38px;font-size:.86rem}
+ .seq-nav{gap:3px}
+}
+@media(max-width:370px){
+ .rounds{font-size:.88rem}.rounds .segmented button,.clock-modes.segmented button{padding:8px;min-width:42px}
+ .core-chooser button{padding:10px}
+ .plank-card h3{font-size:1.11rem}.plank-card .small-btn{padding-inline:8px;font-size:.84rem}
+ .timer .lite{font-size:.86rem;padding-inline:9px}
+}
+.cue{display:inline-flex;gap:10px;align-items:center;font-size:.95rem;font-weight:700;min-height:44px;color:#653e77}
+.cue:before{content:'';display:block;width:38px;height:24px;border-radius:20px;background:radial-gradient(circle at 12px 50%,white 8px,transparent 9px),#9989a0}
+.cue[aria-pressed=true]:before{background:radial-gradient(circle at 26px 50%,white 8px,transparent 9px),#6c407e}

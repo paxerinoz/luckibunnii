@@ -4,14 +4,14 @@ function drawPanel(keep=false){
  dialog.className='modal '+p.type;
  dialog.innerHTML=panelContent(p);
  if(!dialog.open){dialog.showModal();document.body.classList.add('modal-open')}
- dialog.scrollTop=y;tick();
+ dialog.scrollTop=y;tick();monitorScreen();
 }
 function openPanel(p){
  clearNotice();if(panel())panel().scroll=dialog.scrollTop;
  panels.push(p);drawPanel();
 }
 function closeAll(){
- panels=[];restTimer=null;dialog.close();dialog.innerHTML='';
+ panels=[];restTimer=null;monitorScreen();dialog.close();dialog.innerHTML='';
  document.body.classList.remove('modal-open');if(window.pendingRender)render();
 }
 function back(){
@@ -44,16 +44,69 @@ function changeFilter(c,all=false){
  (p?dialog:main).querySelectorAll('[data-action="filter"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===c)));
 }
 function displayTime(n){return pad(Math.floor(n/60))+':'+pad(n%60)}
+// En kratek signal ob zamenjavi vaje. Zvok se vključi samo na izrecen dotik.
+let clockAudio=null, screenLock=null;
+function chime(){
+ if(clockAudio?.state!=='running')return;
+ const o=clockAudio.createOscillator(),g=clockAudio.createGain(),t=clockAudio.currentTime;
+ o.frequency.value=740;g.gain.setValueAtTime(0,t);
+ g.gain.linearRampToValueAtTime(.13,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+ o.connect(g);g.connect(clockAudio.destination);o.start(t);o.stop(t+.23);
+}
+async function allowSound(p){
+ if(p.audible){p.audible=false;drawPanel(true);return}
+ try{
+   clockAudio??=new (window.AudioContext||window.webkitAudioContext)();
+   await clockAudio.resume();
+   if(panel()!==p)return;
+   p.audible=clockAudio.state==='running';
+   if(!p.audible)throw Error();
+   chime();
+ }catch{p.noAudio=true}
+ if(panel()===p)drawPanel(true);
+}
+function monitorScreen(){
+ const playing=()=>panel()?.type==='planks'&&!!panel().end&&!document.hidden;
+ if(!playing()){
+  if(screenLock)screenLock.release().catch(()=>{});
+  screenLock=null;return;
+ }
+ if(screenLock||!navigator.wakeLock)return;
+ navigator.wakeLock.request('screen').then(lock=>{
+   if(!playing()||screenLock){lock.release().catch(()=>{});return}
+   screenLock=lock;lock.addEventListener('release',()=>{if(screenLock===lock)screenLock=null});
+ }).catch(()=>{});
+}
+
+// Časovnik uporablja dejanski pretečeni čas. Premor in preskok nikoli ne dodata kljukice.
+function plankStep(index, date, runAt=0){
+ const left=(EX[PLANKS[index]]?.seconds||0)*1000;
+ return {type:'planks',index,date,left,end:runAt&&left?runAt+left:0};
+}
+function tickPlanks(p,now){
+ const changes={};
+ while(p.end && now>=p.end && p.index<PLANKS.length){
+  changes['set_'+p.date+'_'+PLANKS[p.index]]=1;
+  Object.assign(p,plankStep(p.index+1,p.date,p.end));
+ }
+ if(Object.keys(changes).length){
+  if(p.audible)chime();
+  patch(changes);render();drawPanel();return;
+ }
+ if($('#plank-clock'))$('#plank-clock').textContent=displayTime(Math.max(0,Math.ceil((p.end?p.end-now:p.left)/1000)));
+}
 function tick(){
+ if(panel()?.type==='planks'){tickPlanks(panel(),Date.now());return}
  if(panel()?.type!=='exercise'||!$('#seconds'))return;
  const t=restTimer;
  if(!t)return;
  const left=t.end?Math.max(0,Math.ceil((t.end-Date.now())/1000)):t.left;
  if(left===0){t.left=0;t.end=0}
  $('#seconds').textContent=left?displayTime(left):'Konec';
- $('#timer-btn').textContent=t.end?'Premor':!left?'Ponovi':t.left===t.full?'Začni počitek':'Nadaljuj';
+ const label=EX[panel().k].seconds||EX[panel().k].hold?'Začni':'Začni počitek';
+ $('#timer-btn').textContent=t.end?'Premor':!left?'Ponovi':t.left===t.full?label:'Nadaljuj';
 }
-function resetTimer(k){const sec=EX[k].rest;restTimer={left:sec,full:sec,end:0};tick()}
+function resetTimer(k,seconds){const sec=seconds||EX[k].seconds||EX[k].rest;restTimer={left:sec,full:sec,end:0};tick()}
 function checkDay(){
  const next=todayLocal();
  if(next===today||dialog.open)return;
@@ -107,15 +160,35 @@ document.addEventListener('click',async e=>{
   shopRows(selected,shoppingDays).flatMap(r=>r.rows).forEach(x=>x.checks.forEach(([key])=>{if(state[key])delta[key]=null}));
   patch(delta);render();
  });break;
+ case 'core':if(dow(selected)===1&&(v==='coreA'||v==='coreB')){save('abs_'+selected,v);render()}break;
+ case 'rounds':if(n===2||n===3){save('rounds_'+selected,n);render()}break;
+ case 'set-volume':if(upperMove(id)&&(n===3||n===4)){
+   save('four_'+selected+'_'+id,n===4);
+   drawPanel(true);render();
+ }break;
+ case 'planks':{
+   const first=PLANKS.findIndex(k=>!isDone(selected,k));
+   openPanel(plankStep(Math.max(0,first),selected));break}
+ case 'sound':await allowSound(p);break;
+ case 'plank-toggle':{
+   const now=Date.now();
+   if(p.end){if(p.end<=now){tickPlanks(p,now);break}p.left=p.end-now;p.end=0}
+   else p.end=now+p.left;
+   drawPanel(true);break}
+ case 'step-jump':{
+   const running=p.end?Date.now():0;
+   Object.assign(p,plankStep(Math.max(0,Math.min(n,PLANKS.length)),p.date,running));drawPanel();break}
+ case 'floor':closeAll();$('.move-row [data-id="pulses"]')?.scrollIntoView({block:'center'});break;
+ case 'timer-type':p.seconds=n;resetTimer(p.k,n);drawPanel(true);break;
  case 'mini':save('mini_'+selected,!state['mini_'+selected]);render();break;
  case 'finish':save('finish_'+selected+'_'+kind(selected),!isWorkoutDone(selected));render();break;
  case 'exercise':resetTimer(id);openPanel({type:'exercise',k:id});break;
- case 'zoom':openPanel({type:'zoom',k:id,n});break;
+ case 'zoom':openPanel({type:'zoom',k:id,n,mode});break;
  case 'set':save('set_'+selected+'_'+id,fromSet(selected,id)^(1<<n));drawPanel(true);render();break;
  case 'timer':{
   const t=restTimer;if(t.end){t.left=Math.max(0,Math.ceil((t.end-Date.now())/1000));t.end=0}
   else t.end=Date.now()+(t.left||t.full)*1000;tick();break}
- case 'reset-timer':resetTimer(p.k);break;
+ case 'reset-timer':resetTimer(p.k,p.seconds);break;
  case 'auth-mode':p.mode=mode;drawPanel(true);break;
  case 'import-guest':if(account&&firstSnapshot){
   ask('Prenesem lokalne vnose?','Dodani bodo samo podatki, ki jih še ni v računu. Lokalna kopija ostane na napravi.','Prenesi',()=>{
@@ -134,7 +207,7 @@ document.addEventListener('change',e=>{
  else if(b.dataset.shop)updateBasket(b.dataset.shop,b.checked);
  else if(b.dataset.move){
   const k=b.dataset.move;
-  save('set_'+selected+'_'+k,b.checked?(1<<EX[k].sets)-1:0);render();
+  save('set_'+selected+'_'+k,b.checked?fromSet(selected,k)|setMask(selected,k):0);render();
   if(isWorkoutDone(selected))notice('Vadba je opravljena!');
  }
  else if(b.closest('#plan')){
@@ -162,9 +235,19 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();back()});
 dialog.addEventListener('click',e=>{const box=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))closeAll()});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
 window.addEventListener('appinstalled',()=>{installEvent=null;closeAll();notice('Aplikacija je nameščena.')});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay();tick()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkDay();tick()}monitorScreen()});
 window.addEventListener('pageshow',checkDay);
 setInterval(checkDay,30000);setInterval(tick,400);
-render();initCloud();
+// Bližnjice vedno odprejo ustrezni dan tekočega tedna, ne spreminjajo shranjenih izbir.
+function openShortcut(){
+ const anchor=location.hash.slice(1);
+ const days={noge:0,trebuh:1,nogeB:3,roke:4,vadba:dow(todayLocal())};
+ if(!Object.hasOwn(days,anchor))return false;
+ today=todayLocal();selected=add(monday(today),days[anchor]);
+ navigate(3);return true;
+}
+window.addEventListener('hashchange',openShortcut);
+if(!openShortcut())render();
+initCloud();
 if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:'&&location.hostname!=='127.0.0.1')navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>console.warn('Delovanje brez povezave ni na voljo.'));
 

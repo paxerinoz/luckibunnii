@@ -1,8 +1,8 @@
 'use strict';
 const ROOT=self.registration.scope;
 const PREFIX='cesnjica-'+new URL(ROOT).pathname+'-';
-const CACHE=PREFIX+'v1.1.0';
-const FILES=['./','./index.html','./style.css','./data.js','./fitness.js','./common.js','./views.js','./app.js','./sync.js','./firebase-config.js','./manifest.webmanifest','./assets/fitness.svg','./assets/cherries.svg','./assets/icon-180.png','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-mask.png','./assets/jedi-1.webp','./assets/jedi-2.webp','./assets/jedi-3.webp','./assets/fonts/DMSans_400Regular.woff','./assets/fonts/DMSans_700Bold.woff','./assets/fonts/Fraunces_700Bold.woff'].map(p=>new URL(p,ROOT).href);
+const CACHE=PREFIX+'v1.2.0';
+const FILES=['./','./index.html','./style.css','./data.js','./fitness.js','./poses.js','./common.js','./views.js','./app.js','./sync.js','./firebase-config.js','./manifest.webmanifest','./assets/fitness.svg','./assets/cherries.svg','./assets/icon-180.png','./assets/icon-192.png','./assets/icon-512.png','./assets/icon-mask.png','./assets/jedi-1.webp','./assets/jedi-2.webp','./assets/jedi-3.webp','./assets/fonts/DMSans_400Regular.woff','./assets/fonts/DMSans_700Bold.woff','./assets/fonts/Fraunces_700Bold.woff'].map(p=>new URL(p,ROOT).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const store=await caches.open(CACHE);
  await store.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));
