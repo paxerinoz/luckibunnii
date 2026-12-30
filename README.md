@@ -20,9 +20,17 @@ Prvič jo zaženi s povezavo v internet. Slike vaj se shranjujejo ob ogledu. Dok
 - Pri vadbi odpri vajo za fotografiji in počitek med serijami. Sreda in nedelja sta rezervirani za trening. Sobota je privzeto prosta.
 - Količine in hranilne vrednosti so okvirne ocene na porcijo. Slike jedi so ustvarjene za ponazoritev. Pripravo in tehtanje prilagodi receptu ter navodilom na ovojnini.
 
+## Prijava in prenos vnosov
+
+V profilu izberi **Nov račun** in vpiši e-naslov ter svoje geslo za Češnjico (najmanj 8 znakov). Po registraciji znova odpri profil na napravi, kjer si beležila vnose. Ko piše **Sinhronizirano**, izberi **Prenesi lokalne vnose v račun**. Gumb je na voljo, če imaš lokalne podatke. Dodajo se samo manjkajoči vnosi. Gostujoča kopija ostane na napravi. V drugih brskalnikih in na telefonu uporabi **Prijava** z istim računom.
+
+Češnjica lahko deluje tudi brez računa. V tem primeru ostanejo vnosi v istem brskalniku. Za prijavo in sinhronizacijo potrebuješ internet. Če spremembe še čakajo, pred odjavo najprej preveri stanje v profilu.
+
 ## Firebase za skrbnika
 
-Brez konfiguracije je na voljo lokalni način. Za registracijo, prijavo, obnovo gesla in deljenje podatkov med svojimi napravami nastavi en skupen projekt Firebase. Vsak uporabnik ima svoj dokument.
+V tej namestitvi sta povezana Firebase Authentication z e-naslovom in geslom ter Cloud Firestore v Frankfurtu, v regiji `europe-west3`. Vsak račun ima svoj dokument. Skrbniški dostop do projekta je ločen od uporabniške prijave v Češnjico.
+
+### Postopek za novo namestitev
 
 1. V [konzoli Firebase](https://console.firebase.google.com/) ustvari namenski projekt ali odpri obstoječega. Na začetni strani izberi spletno aplikacijo **`</>`** in jo registriraj. Gostovanje ostane na GitHub Pages.
 2. V razdelku **Authentication → Sign-in method** omogoči **Email/Password**. Pod **Authentication → Settings → Authorized domains** dodaj `paxerinoz.github.io`.
